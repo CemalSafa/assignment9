@@ -57,7 +57,7 @@ export default function BookFilters({
           value={sortField}
           onChange={(e) => onSortFieldChange(e.target.value)}
         >
-          <option value="id">Default (id)</option>
+          <option value="">Default</option>
           <option value="title">Title</option>
           <option value="author">Author</option>
           <option value="year">Year</option>
@@ -81,3 +81,5 @@ export default function BookFilters({
     </section>
   );
 }
+
+

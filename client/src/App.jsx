@@ -19,7 +19,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState('');
   const [readFilter, setReadFilter] = useState('');
-  const [sortField, setSortField] = useState('id');
+  const [sortField, setSortField] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
 
   const [loadingBooks, setLoadingBooks] = useState(true);
@@ -236,3 +236,5 @@ export default function App() {
     </main>
   );
 }
+
+
