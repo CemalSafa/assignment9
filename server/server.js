@@ -281,7 +281,28 @@ app.delete('/api/books/:id', route(async (req, res) => {
   if (!book) return res.status(404).json({ error: 'Book not found' });
   res.status(204).end();
 }));
+// ---------- statistics ----------
 
+app.get('/api/stats', route(async (req, res) => {
+  const [total, read, ratingResult, genreResult] = await Promise.all([
+    Book.countDocuments(),
+    Book.countDocuments({ read: true }),
+    Book.aggregate([{ $group: { _id: null, avg: { $avg: '$rating' } } }]),
+    Book.aggregate([{ $group: { _id: '$genre', count: { $sum: 1 } } }]),
+  ]);
+
+  const avg = ratingResult[0]?.avg ?? null;
+  const byGenre = {};
+  for (const item of genreResult) byGenre[item._id] = item.count;
+
+  res.status(200).json({
+    total,
+    read,
+    unread: total - read,
+    averageRating: avg === null ? null : Number(avg.toFixed(1)),
+    byGenre,
+  });
+}));
 // ---------- fallbacks ----------
 
 app.use('/api', (req, res) => {
