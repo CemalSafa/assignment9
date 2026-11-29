@@ -59,7 +59,6 @@ export default function BookFilters({
         >
           <option value="">Default</option>
           <option value="title">Title</option>
-          <option value="author">Author</option>
           <option value="year">Year</option>
           <option value="rating">Rating</option>
         </select>
