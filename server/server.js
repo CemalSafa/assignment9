@@ -145,6 +145,60 @@ app.post('/api/books', route(async (req, res) => {
   await book.populate('author', 'name');
   res.status(201).location(`/api/books/${book.id}`).json(book);
 }));
+app.put('/api/books/:id', route(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid book id' });
+  }
+  const book = await Book.findById(req.params.id);
+  if (!book) return res.status(404).json({ error: 'Book not found' });
+
+  const body = req.body ?? {};
+  const problem = await authorProblem(body.author);
+  if (problem) return res.status(400).json({ error: problem });
+
+  // full replacement: omitted optional fields go back to their defaults
+  const defaults = bookDefaults();
+  for (const field of BOOK_FIELDS) {
+    if (field in body) book[field] = body[field];
+    else if (field in defaults) book[field] = defaults[field];
+    else book[field] = undefined; // required field missing -> schema reports it
+  }
+
+  await book.save();
+  await book.populate('author', 'name');
+  res.status(200).json(book);
+}));
+
+app.patch('/api/books/:id', route(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid book id' });
+  }
+  const book = await Book.findById(req.params.id);
+  if (!book) return res.status(404).json({ error: 'Book not found' });
+
+  const body = req.body ?? {};
+  if ('author' in body) {
+    const problem = await authorProblem(body.author);
+    if (problem) return res.status(400).json({ error: problem });
+  }
+
+  for (const field of BOOK_FIELDS) {
+    if (field in body) book[field] = body[field];
+  }
+
+  await book.save();
+  await book.populate('author', 'name');
+  res.status(200).json(book);
+}));
+
+app.delete('/api/books/:id', route(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid book id' });
+  }
+  const book = await Book.findByIdAndDelete(req.params.id);
+  if (!book) return res.status(404).json({ error: 'Book not found' });
+  res.status(204).end();
+}));
 
 // ---------- fallbacks ----------
 
