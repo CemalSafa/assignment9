@@ -16,7 +16,7 @@ function getInitialFormState(bookToEdit) {
 
   return {
     title: bookToEdit.title ?? '',
-    author: bookToEdit.author ?? '',
+    author: bookToEdit.author?.id ?? '',
     year: String(bookToEdit.year ?? ''),
     genre: bookToEdit.genre ?? 'fiction',
     read: Boolean(bookToEdit.read),
@@ -24,7 +24,7 @@ function getInitialFormState(bookToEdit) {
   };
 }
 
-export default function BookForm({ bookToEdit, submitting, onSubmitBook, onCancelEdit }) {
+export default function BookForm({ authors = [], bookToEdit, submitting, onSubmitBook, onCancelEdit }) {
   const [form, setForm] = useState(() => getInitialFormState(bookToEdit));
 
   useEffect(() => {
@@ -77,17 +77,23 @@ export default function BookForm({ bookToEdit, submitting, onSubmitBook, onCance
           />
         </div>
 
-        <div>
-          <label htmlFor="book-author">Author: </label>
-          <input
-            id="book-author"
-            type="text"
-            value={form.author}
-            onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
-            disabled={submitting}
-            required
-          />
-        </div>
+              <div>
+        <label htmlFor="book-author">Author: </label>
+        <select
+          id="book-author"
+          value={form.author}
+          onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
+          disabled={submitting}
+          required
+        >
+          <option value="">Select an author</option>
+          {authors.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+      </div>
 
         <div>
           <label htmlFor="book-year">Year: </label>

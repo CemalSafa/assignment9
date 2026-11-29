@@ -8,6 +8,7 @@ import {
   replaceBookApi,
 } from './api/books';
 import StatsPanel from './components/StatsPanel';
+import { fetchAuthors } from './api/authors';
 import BookFilters from './components/BookFilters';
 import BookForm from './components/BookForm';
 import BookList from './components/BookList';
@@ -15,6 +16,7 @@ import BookList from './components/BookList';
 export default function App() {
   const [books, setBooks] = useState([]);
   const [stats, setStats] = useState(null);
+  const [authors, setAuthors] = useState([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState('');
@@ -51,6 +53,26 @@ export default function App() {
     }
   }, []);
 
+  const loadAuthors = useCallback(async (signal) => {
+    try {
+      const list = await fetchAuthors(signal);
+      if (!signal?.aborted) {
+        setAuthors(Array.isArray(list) ? list : []);
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      if (!signal?.aborted) {
+        setActionError((prev) => prev || err.message);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadAuthors(controller.signal);
+    return () => controller.abort();
+  }, [loadAuthors]);
+  
   useEffect(() => {
     const controller = new AbortController();
 
@@ -97,7 +119,7 @@ export default function App() {
     setSearchQuery('');
     setGenreFilter('');
     setReadFilter('');
-    setSortField('id');
+    setSortField('');
     setSortOrder('asc');
   }
 
@@ -212,6 +234,7 @@ export default function App() {
       <hr />
 
       <BookForm
+        authors={authors}
         bookToEdit={bookToEdit}
         submitting={submittingForm}
         onSubmitBook={handleFormSubmit}
