@@ -108,6 +108,43 @@ app.delete('/api/authors/:id', route(async (req, res) => {
   await author.deleteOne();
   res.status(204).end();
 }));
+// ---------- books ----------
+
+const BOOK_FIELDS = ['title', 'author', 'year', 'genre', 'read', 'rating', 'tags'];
+const bookDefaults = () => ({ genre: 'other', read: false, rating: null, tags: [] });
+
+// Returns an error message if the value is not the id of an existing author.
+// A missing author is left to the schema's "required" rule.
+async function authorProblem(value) {
+  if (value === undefined || value === null) return null;
+  if (!isValidId(value) || !(await Author.exists({ _id: value }))) {
+    return 'author must be the id of an existing author';
+  }
+  return null;
+}
+
+app.get('/api/books/:id', route(async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid book id' });
+  }
+  const book = await Book.findById(req.params.id).populate('author', 'name');
+  if (!book) return res.status(404).json({ error: 'Book not found' });
+  res.status(200).json(book);
+}));
+
+app.post('/api/books', route(async (req, res) => {
+  const body = req.body ?? {};
+  const problem = await authorProblem(body.author);
+  if (problem) return res.status(400).json({ error: problem });
+
+  const data = {};
+  for (const field of BOOK_FIELDS) {
+    if (field in body) data[field] = body[field];
+  }
+  const book = await Book.create(data);
+  await book.populate('author', 'name');
+  res.status(201).location(`/api/books/${book.id}`).json(book);
+}));
 
 // ---------- fallbacks ----------
 
