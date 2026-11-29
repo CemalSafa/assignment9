@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { toJSONTransform } from './transform.js';
 
-const GENRES = ['fiction', 'non-fiction', 'science', 'history', 'fantasy', 'other'];
+export const GENRES = ['fiction', 'non-fiction', 'science', 'history', 'fantasy', 'other'];
 
 const bookSchema = new mongoose.Schema(
   {

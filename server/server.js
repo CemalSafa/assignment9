@@ -2,8 +2,7 @@
 import cors from 'cors';
 import mongoose from 'mongoose';
 import Author from './models/Author.js';
-import Book from './models/Book.js';
-
+import Book, { GENRES } from './models/Book.js';
 const PORT = Number(process.env.PORT) || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 const MONGODB_URI =
@@ -11,7 +10,7 @@ const MONGODB_URI =
 
 const app = express();
 
-app.use(cors({ origin: CLIENT_ORIGIN }));
+app.use(cors({ origin: CLIENT_ORIGIN, exposedHeaders: ['X-Total-Count'] }));
 app.use(express.json());
 
 // Malformed JSON in the request body -> JSON error instead of HTML
@@ -122,7 +121,90 @@ async function authorProblem(value) {
   }
   return null;
 }
+// ---------- book list with query options ----------
 
+const SORT_FIELDS = ['title', 'year', 'rating', 'createdAt'];
+const QUERY_KEYS = ['genre', 'read', 'author', 'tag', 'q', 'sort', 'order', 'limit', 'page'];
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function parseInteger(value, min, max) {
+  if (!/^\d+$/.test(value)) return null;
+  const n = Number(value);
+  return n >= min && n <= max ? n : null;
+}
+
+// Returns { filter, sort, limit, page } or { error }
+function parseBooksQuery(query) {
+  for (const key of QUERY_KEYS) {
+    if (key in query && typeof query[key] !== 'string') {
+      return { error: `${key} must be given once, as a single value` };
+    }
+  }
+
+  const filter = {};
+
+  if (query.genre !== undefined) {
+    if (!GENRES.includes(query.genre)) {
+      return { error: `genre must be one of: ${GENRES.join(', ')}` };
+    }
+    filter.genre = query.genre;
+  }
+  if (query.read !== undefined) {
+    if (!['true', 'false'].includes(query.read)) {
+      return { error: 'read must be true or false' };
+    }
+    filter.read = query.read === 'true';
+  }
+  if (query.author !== undefined) {
+    if (!isValidId(query.author)) return { error: 'author must be a valid author id' };
+    filter.author = query.author;
+  }
+  if (query.tag !== undefined) {
+    const tag = query.tag.trim().toLowerCase();
+    if (!tag) return { error: 'tag must not be empty' };
+    filter.tags = tag; // matches books whose tags array contains it
+  }
+  if (query.q !== undefined && query.q.trim() !== '') {
+    filter.title = { $regex: escapeRegex(query.q.trim()), $options: 'i' };
+  }
+
+  const sortField = query.sort ?? 'createdAt';
+  if (!SORT_FIELDS.includes(sortField)) {
+    return { error: `sort must be one of: ${SORT_FIELDS.join(', ')}` };
+  }
+  const order = query.order ?? 'asc';
+  if (!['asc', 'desc'].includes(order)) {
+    return { error: 'order must be asc or desc' };
+  }
+
+  const limit = query.limit === undefined ? 10 : parseInteger(query.limit, 1, 50);
+  if (limit === null) return { error: 'limit must be an integer from 1 to 50' };
+  const page = query.page === undefined ? 1 : parseInteger(query.page, 1, Number.MAX_SAFE_INTEGER);
+  if (page === null) return { error: 'page must be an integer of 1 or more' };
+
+  // _id as a tie-breaker keeps the page order stable
+  const sort = { [sortField]: order === 'asc' ? 1 : -1, _id: 1 };
+  return { filter, sort, limit, page };
+}
+
+app.get('/api/books', route(async (req, res) => {
+  const parsed = parseBooksQuery(req.query);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+
+  const { filter, sort, limit, page } = parsed;
+  const [books, total] = await Promise.all([
+    Book.find(filter)
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('author', 'name'),
+    Book.countDocuments(filter),
+  ]);
+
+  res.set('X-Total-Count', String(total));
+  res.status(200).json(books);
+}));
 app.get('/api/books/:id', route(async (req, res) => {
   if (!isValidId(req.params.id)) {
     return res.status(400).json({ error: 'Invalid book id' });
