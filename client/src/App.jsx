@@ -8,7 +8,8 @@ import {
   replaceBookApi,
 } from './api/books';
 import StatsPanel from './components/StatsPanel';
-import { fetchAuthors } from './api/authors';
+import { createAuthorApi, deleteAuthorApi, fetchAuthors } from './api/authors';
+import AuthorManager from './components/AuthorManager';
 import BookFilters from './components/BookFilters';
 import BookForm from './components/BookForm';
 import BookList from './components/BookList';
@@ -17,6 +18,9 @@ export default function App() {
   const [books, setBooks] = useState([]);
   const [stats, setStats] = useState(null);
   const [authors, setAuthors] = useState([]);
+  const [submittingAuthor, setSubmittingAuthor] = useState(false);
+  const [busyAuthorId, setBusyAuthorId] = useState(null);
+  const [authorError, setAuthorError] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState('');
@@ -202,7 +206,35 @@ export default function App() {
       setBusyBookId(null);
     }
   }
+    async function handleAddAuthor(payload) {
+    setSubmittingAuthor(true);
+    setAuthorError(null);
 
+    try {
+      await createAuthorApi(payload);
+      await loadAuthors();
+      return true;
+    } catch (err) {
+      setAuthorError(err);
+      return false;
+    } finally {
+      setSubmittingAuthor(false);
+    }
+  }
+
+  async function handleDeleteAuthor(authorId) {
+    setBusyAuthorId(authorId);
+    setAuthorError(null);
+
+    try {
+      await deleteAuthorApi(authorId);
+      await loadAuthors();
+    } catch (err) {
+      setAuthorError(err);
+    } finally {
+      setBusyAuthorId(null);
+    }
+  }
   return (
     <main>
       <h1>Reading List</h1>
@@ -232,7 +264,16 @@ export default function App() {
       />
 
       <hr />
+              <AuthorManager
+          authors={authors}
+          submitting={submittingAuthor}
+          busyAuthorId={busyAuthorId}
+          error={authorError}
+          onAddAuthor={handleAddAuthor}
+          onDeleteAuthor={handleDeleteAuthor}
+        />
 
+        <hr />
       <BookForm
         authors={authors}
         bookToEdit={bookToEdit}
