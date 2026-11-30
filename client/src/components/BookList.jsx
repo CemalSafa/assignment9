@@ -24,7 +24,7 @@
             return (
               <li key={book.id}>
                 <div>
-                  <strong>{book.title}</strong> — {book.author} ({book.year}) [{book.genre}]
+                  <strong>{book.title}</strong> — {book.author?.name} ({book.year}) [{book.genre}]
                 </div>
                 <div>
                   <label>
