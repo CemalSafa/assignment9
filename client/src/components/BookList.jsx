@@ -25,6 +25,7 @@
               <li key={book.id}>
                 <div>
                   <strong>{book.title}</strong> — {book.author?.name} ({book.year}) [{book.genre}]
+                  {book.tags?.length > 0 && <div>Tags: {book.tags.join(', ')}</div>}
                 </div>
                 <div>
                   <label>
