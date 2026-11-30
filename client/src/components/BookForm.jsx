@@ -11,6 +11,7 @@ function getInitialFormState(bookToEdit) {
       genre: 'fiction',
       read: false,
       rating: '',
+      tags: '',
     };
   }
 
@@ -21,6 +22,7 @@ function getInitialFormState(bookToEdit) {
     genre: bookToEdit.genre ?? 'fiction',
     read: Boolean(bookToEdit.read),
     rating: bookToEdit.rating !== null && bookToEdit.rating !== undefined ? String(bookToEdit.rating) : '',
+    tags: (bookToEdit.tags ?? []).join(', '),
   };
 }
 
@@ -48,7 +50,7 @@ export default function BookForm({ authors = [], bookToEdit, submitting, onSubmi
     if (form.read && form.rating !== '') {
       parsedRating = Number(form.rating);
     }
-
+    const parsedTags = form.tags .split(',') .map((t) => t.trim()) .filter((t) => t !== '');
     onSubmitBook({
       title: form.title,
       author: form.author,
@@ -56,6 +58,7 @@ export default function BookForm({ authors = [], bookToEdit, submitting, onSubmi
       genre: form.genre,
       read: form.read,
       rating: parsedRating,
+      tags: parsedTags,
     });
   }
 
@@ -152,7 +155,10 @@ export default function BookForm({ authors = [], bookToEdit, submitting, onSubmi
             <option value="5">5</option>
           </select>
         </div>
-
+         <label htmlFor="book-tags">Tags (comma-separated, max 5): </label> <input id="book-tags" type="text" value={form.tags} onChange={(e) => setForm((prev) => ({ ...prev, tags: 
+        e.target.value }))}
+        disabled={submitting} placeholder="e.g. classic, dystopia"
+        />
         <div>
           <button type="submit" disabled={submitting}>
             {submitting
