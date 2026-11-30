@@ -132,18 +132,19 @@ export default function App() {
   }, [searchQuery, genreFilter, readFilter, sortField, sortOrder, page , reloadTick, loadStats]);
 
   function handleResetFilters() {
-      function withPageReset(setter) {
-    return (value) => {
-      setter(value);
-      setPage(1);
-    };
-  }
     setSearchQuery('');
     setGenreFilter('');
     setReadFilter('');
     setSortField('');
     setSortOrder('asc');
     setPage(1);
+  }
+  function withPageReset(setter) {
+    return (value) => {
+      setter(value);
+      setPage(1);
+    };
+
   }
 
   async function handleFormSubmit(formPayload) {
