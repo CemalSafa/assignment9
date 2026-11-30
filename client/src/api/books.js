@@ -1,7 +1,8 @@
 ﻿import { request } from './request.js';
 
 export function fetchBooks(query = {}, signal) {
-  return request('/api/books', { method: 'GET', query, signal });
+  return request('/api/books', { method: 'GET', query, signal, withHeaders: true });
+
 }
 
 export function fetchStats(signal) {

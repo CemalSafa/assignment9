@@ -12,8 +12,11 @@ import { createAuthorApi, deleteAuthorApi, fetchAuthors } from './api/authors';
 import AuthorManager from './components/AuthorManager';
 import BookFilters from './components/BookFilters';
 import BookForm from './components/BookForm';
+import Pagination from './components/Pagination';
 import BookList from './components/BookList';
 
+
+const PAGE_SIZE = 10;
 export default function App() {
   const [books, setBooks] = useState([]);
   const [stats, setStats] = useState(null);
@@ -27,6 +30,10 @@ export default function App() {
   const [readFilter, setReadFilter] = useState('');
   const [sortField, setSortField] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+
+
 
   const [loadingBooks, setLoadingBooks] = useState(true);
   const [loadingStats, setLoadingStats] = useState(true);
@@ -85,17 +92,22 @@ export default function App() {
       setBooksError('');
 
       const query = {
-        q: searchQuery.trim() || undefined,
-        genre: genreFilter || undefined,
-        read: readFilter || undefined,
-        sort: sortField,
-        order: sortOrder,
-      };
+      q: searchQuery.trim() || undefined,
+      genre: genreFilter || undefined,
+      read: readFilter || undefined,
+      sort: sortField,
+      order: sortOrder,
+      page,
+      limit: PAGE_SIZE,
+    };
 
-      try {
-        const list = await fetchBooks(query, controller.signal);
-        if (!controller.signal.aborted) {
-          setBooks(Array.isArray(list) ? list : []);
+    try {
+      const result = await fetchBooks(query, controller.signal);
+      if (!controller.signal.aborted) {
+        setBooks(Array.isArray(result.data) ? result.data : []);
+        setTotal(Number(result.headers.get('X-Total-Count')) || 0);
+      
+    
         }
       } catch (err) {
         if (err.name === 'AbortError') return;
@@ -117,14 +129,21 @@ export default function App() {
     return () => {
       controller.abort();
     };
-  }, [searchQuery, genreFilter, readFilter, sortField, sortOrder, reloadTick, loadStats]);
+  }, [searchQuery, genreFilter, readFilter, sortField, sortOrder, page , reloadTick, loadStats]);
 
   function handleResetFilters() {
+      function withPageReset(setter) {
+    return (value) => {
+      setter(value);
+      setPage(1);
+    };
+  }
     setSearchQuery('');
     setGenreFilter('');
     setReadFilter('');
     setSortField('');
     setSortOrder('asc');
+    setPage(1);
   }
 
   async function handleFormSubmit(formPayload) {
@@ -199,7 +218,11 @@ export default function App() {
       if (bookToEdit && bookToEdit.id === bookId) {
         setBookToEdit(null);
       }
-      setReloadTick((prev) => prev + 1);
+            if (books.length === 1 && page > 1) {
+        setPage((prev) => prev - 1);
+      } else {
+        setReloadTick((prev) => prev + 1);
+      }
     } catch (err) {
       setActionError(err.message);
     } finally {
@@ -255,11 +278,11 @@ export default function App() {
         readFilter={readFilter}
         sortField={sortField}
         sortOrder={sortOrder}
-        onSearchChange={setSearchQuery}
-        onGenreChange={setGenreFilter}
-        onReadChange={setReadFilter}
-        onSortFieldChange={setSortField}
-        onSortOrderChange={setSortOrder}
+        onSearchChange={withPageReset(setSearchQuery)}
+        onGenreChange={withPageReset(setGenreFilter)}
+        onReadChange={withPageReset(setReadFilter)}
+        onSortFieldChange={withPageReset(setSortField)}
+        onSortOrderChange={withPageReset(setSortOrder)}
         onResetFilters={handleResetFilters}
       />
 
@@ -297,6 +320,13 @@ export default function App() {
         onChangeRating={handleChangeRating}
         onDeleteBook={handleDeleteBook}
       />
+              <Pagination
+          page={page}
+          total={total}
+          limit={PAGE_SIZE}
+          disabled={loadingBooks}
+          onPageChange={setPage}
+        />
     </main>
   );
 }
