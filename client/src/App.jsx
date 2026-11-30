@@ -30,6 +30,7 @@ export default function App() {
   const [readFilter, setReadFilter] = useState('');
   const [sortField, setSortField] = useState('');
   const [sortOrder, setSortOrder] = useState('asc');
+  const [authorFilter, setAuthorFilter] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
 
@@ -94,6 +95,7 @@ export default function App() {
       const query = {
       q: searchQuery.trim() || undefined,
       genre: genreFilter || undefined,
+      author: authorFilter || undefined,
       read: readFilter || undefined,
       sort: sortField,
       order: sortOrder,
@@ -129,7 +131,7 @@ export default function App() {
     return () => {
       controller.abort();
     };
-  }, [searchQuery, genreFilter, readFilter, sortField, sortOrder, page , reloadTick, loadStats]);
+  }, [searchQuery, genreFilter, readFilter, authorFilter, sortField, sortOrder, page, reloadTick, loadStats]);
 
   function handleResetFilters() {
     setSearchQuery('');
@@ -137,6 +139,7 @@ export default function App() {
     setReadFilter('');
     setSortField('');
     setSortOrder('asc');
+    setAuthorFilter('');
     setPage(1);
   }
   function withPageReset(setter) {
@@ -252,6 +255,7 @@ export default function App() {
 
     try {
       await deleteAuthorApi(authorId);
+      if (authorFilter === authorId) setAuthorFilter('');
       await loadAuthors();
     } catch (err) {
       setAuthorError(err);
@@ -286,7 +290,24 @@ export default function App() {
         onSortOrderChange={withPageReset(setSortOrder)}
         onResetFilters={handleResetFilters}
       />
-
+        <div>
+          <label htmlFor="author-filter">Author: </label>
+          <select
+            id="author-filter"
+            value={authorFilter}
+            onChange={(e) => {
+              setAuthorFilter(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All authors</option>
+            {authors.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
       <hr />
               <AuthorManager
           authors={authors}
