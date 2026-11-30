@@ -3,5 +3,4 @@ node_modules/
 dist/
 .idea/
 *.iml
-evidence_curl.txt
-evidence_curl.txt
+evidence_*.txt
