@@ -39,7 +39,7 @@ export default function App() {
   const [loadingBooks, setLoadingBooks] = useState(true);
   const [loadingStats, setLoadingStats] = useState(true);
   const [booksError, setBooksError] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [actionError, setActionError] = useState(null);
 
   const [bookToEdit, setBookToEdit] = useState(null);
   const [submittingForm, setSubmittingForm] = useState(false);
@@ -56,7 +56,7 @@ export default function App() {
     } catch (err) {
       if (err.name === 'AbortError') return;
       if (!signal?.aborted) {
-        setActionError((prev) => prev || err.message);
+        setActionError((prev) => prev || err);
       }
     } finally {
       if (!signal?.aborted) {
@@ -74,7 +74,7 @@ export default function App() {
     } catch (err) {
       if (err.name === 'AbortError') return;
       if (!signal?.aborted) {
-        setActionError((prev) => prev || err.message);
+        setActionError((prev) => prev || err);
       }
     }
   }, []);
@@ -152,7 +152,7 @@ export default function App() {
 
   async function handleFormSubmit(formPayload) {
     setSubmittingForm(true);
-    setActionError('');
+    setActionError(null);
 
     try {
       if (bookToEdit) {
@@ -168,7 +168,7 @@ export default function App() {
 
       setReloadTick((prev) => prev + 1);
     } catch (err) {
-      setActionError(err.message);
+      setActionError(err);
     } finally {
       setSubmittingForm(false);
     }
@@ -176,7 +176,7 @@ export default function App() {
 
   async function handleToggleRead(book, nextRead) {
     setBusyBookId(book.id);
-    setActionError('');
+    setActionError(null);
 
     const patchPayload = nextRead
       ? { read: true }
@@ -189,7 +189,7 @@ export default function App() {
       );
       setReloadTick((prev) => prev + 1);
     } catch (err) {
-      setActionError(err.message);
+      setActionError(err);
     } finally {
       setBusyBookId(null);
     }
@@ -197,7 +197,7 @@ export default function App() {
 
   async function handleChangeRating(book, nextRating) {
     setBusyBookId(book.id);
-    setActionError('');
+    setActionError(null);
 
     try {
       const updatedBook = await patchBookApi(book.id, { rating: nextRating });
@@ -206,7 +206,7 @@ export default function App() {
       );
       setReloadTick((prev) => prev + 1);
     } catch (err) {
-      setActionError(err.message);
+      setActionError(err);
     } finally {
       setBusyBookId(null);
     }
@@ -214,7 +214,7 @@ export default function App() {
 
   async function handleDeleteBook(bookId) {
     setBusyBookId(bookId);
-    setActionError('');
+    setActionError(null);
 
     try {
       await deleteBookApi(bookId);
@@ -228,7 +228,7 @@ export default function App() {
         setReloadTick((prev) => prev + 1);
       }
     } catch (err) {
-      setActionError(err.message);
+      setActionError(err);
     } finally {
       setBusyBookId(null);
     }
@@ -269,7 +269,7 @@ export default function App() {
 
       {actionError && (
         <div role="alert">
-          <strong>Error:</strong> {actionError}
+          <strong>Error:</strong> {actionError.message} {actionError.details?.length > 0 && ( <ul> {actionError.details.map((d, i) => ( <li key={`${i}-${d}`}>{d}</li> ))} </ul> )}
         </div>
       )}
 
@@ -335,7 +335,7 @@ export default function App() {
         error={booksError}
         busyBookId={busyBookId}
         onStartEdit={(book) => {
-          setActionError('');
+          setActionError(null);
           setBookToEdit(book);
         }}
         onToggleRead={handleToggleRead}
