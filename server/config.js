@@ -7,7 +7,11 @@ export const MONGODB_URI =
   process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/readinglist';
 
 export const JWT_SECRET = process.env.JWT_SECRET;
-export const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
+
+// jsonwebtoken reads a plain number as seconds but a numeric *string* as milliseconds,
+// so "3600" from the environment is turned into the number 3600 (one hour).
+const expiresIn = process.env.JWT_EXPIRES_IN || '1h';
+export const JWT_EXPIRES_IN = /^\d+$/.test(expiresIn) ? Number(expiresIn) : expiresIn;
 
 // A missing or short secret would make every token easy to forge,
 // so the server refuses to start instead of running with it.

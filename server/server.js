@@ -2,7 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
+import { randomBytes } from 'node:crypto';
 import { PORT, CLIENT_ORIGIN, MONGODB_URI } from './config.js';
+import { signToken } from './tokens.js';
 import Author from './models/Author.js';
 import Book, { GENRES } from './models/Book.js';
 import User from './models/User.js';
@@ -89,6 +91,30 @@ app.post('/api/auth/register', route(async (req, res) => {
   // unique index (error 11000) and turned into a 409 by translateDbError.
   const user = await User.create({ email, passwordHash });
   res.status(201).json(user);
+}));
+
+// A real bcrypt hash of a random value that nobody knows. When the email is unknown,
+// the password is still compared against it, so an unknown email and a wrong password
+// take about the same time and cannot be told apart by measuring the response.
+const DUMMY_HASH = await bcrypt.hash(randomBytes(32).toString('hex'), BCRYPT_COST);
+const INVALID_LOGIN = 'Invalid email or password';
+
+app.post('/api/auth/login', route(async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ error: 'email and password are required and must be strings' });
+  }
+
+  // emails are stored in lower case, so the lookup ignores case
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash');
+  const passwordMatches = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
+
+  // the same status, message and header for an unknown email and a wrong password
+  if (!user || !passwordMatches) {
+    return res.status(401).set('WWW-Authenticate', 'Bearer').json({ error: INVALID_LOGIN });
+  }
+
+  res.status(200).json({ token: signToken(user), user });
 }));
 
 // ---------- authors ----------
