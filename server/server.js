@@ -5,7 +5,7 @@ import bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import { PORT, CLIENT_ORIGIN, MONGODB_URI } from './config.js';
 import { signToken } from './tokens.js';
-import { requireAuth } from './middleware/auth.js';
+import { requireAuth, requireRole } from './middleware/auth.js';
 import { requestLogger } from './middleware/logger.js';
 import { validateId } from './middleware/validateId.js';
 import Author from './models/Author.js';
@@ -128,6 +128,7 @@ app.post('/api/auth/login', route(async (req, res) => {
 // automatically.
 
 app.use('/api/me', requireAuth);
+app.use('/api/authors', requireAuth);
 app.use('/api/books', requireAuth);
 app.use('/api/stats', requireAuth);
 
@@ -136,6 +137,10 @@ app.get('/api/me', (req, res) => {
 });
 
 // ---------- authors ----------
+// Authors are shared: every logged-in user may list and add them,
+// but only an administrator may change or delete them.
+
+const adminOnly = requireRole('admin');
 
 app.get('/api/authors', route(async (req, res) => {
   const authors = await Author.find().sort({ name: 1 });
@@ -154,7 +159,7 @@ app.post('/api/authors', route(async (req, res) => {
   res.status(201).location(`/api/authors/${author.id}`).json(author);
 }));
 
-app.patch('/api/authors/:id', validateId, route(async (req, res) => {
+app.patch('/api/authors/:id', adminOnly, validateId, route(async (req, res) => {
   const author = await Author.findById(req.params.id);
   if (!author) return res.status(404).json({ error: 'Author not found' });
 
@@ -166,7 +171,7 @@ app.patch('/api/authors/:id', validateId, route(async (req, res) => {
   res.status(200).json(author);
 }));
 
-app.delete('/api/authors/:id', validateId, route(async (req, res) => {
+app.delete('/api/authors/:id', adminOnly, validateId, route(async (req, res) => {
   const author = await Author.findById(req.params.id);
   if (!author) return res.status(404).json({ error: 'Author not found' });
 
