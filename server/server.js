@@ -1,12 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import { PORT, CLIENT_ORIGIN, MONGODB_URI } from './config.js';
 import Author from './models/Author.js';
 import Book, { GENRES } from './models/Book.js';
-const PORT = Number(process.env.PORT) || 3000;
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
-const MONGODB_URI =
-  process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/readinglist';
 
 const app = express();
 
