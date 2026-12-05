@@ -1,100 +1,333 @@
-﻿# Assignment 9 - Reading List
+# Assignment 10 — Reading List with MongoDB, Mongoose & Docker Compose
 
-Full-stack Reading List app: Express 5 REST API + React (Vite) client.
+This project is a **Node.js (ES Modules) + Express 5 + Mongoose + MongoDB** backend and **React + Vite** frontend application developed for **Assignment 10** of the **Web Programming - Fall 2026** course.
 
+> This repository started as Assignment 9 (the same Reading List app with an in-memory store). The Assignment 9 write-up is kept in [ASSIGNMENT_9.md](ASSIGNMENT_9.md).
 
-## Install and run
-- Verified full-stack flow with Express API on port 3000 and Vite client on port 5173.
-- ### Server
+> **Database Setup Note:** The database runs locally via **Docker Compose** (`mongo:8`, bound to `127.0.0.1:27017:27017` with a named volume). *(If Docker cannot be run and a free MongoDB Atlas cluster is used instead, only `MONGODB_URI` in the local `.env` file changes; connection strings containing credentials are never committed, and `compose.yaml` remains in the repository.)*
+
+## Installation & Running
+
+### 1. Start the Database (Docker Compose)
+
+From the repository root, start the MongoDB service in detached mode:
+
+```bash
+docker compose up -d
+```
+
+To inspect MongoDB logs:
+
+```bash
+docker compose logs -f
+```
+
+### 2. Backend Setup (Server & Seed)
+
+Navigate to `server/`, install dependencies, create a `.env` file from `.env.example`, and populate the database with sample data:
+
 ```bash
 cd server
 npm install
-npm run dev      # or: npm start
+cp .env.example .env
+npm run seed
 ```
-Environment variables (optional):
-- `PORT`: server port, defaults to `3000`
-- `CLIENT_ORIGIN`: the one allowed client origin, defaults to `http://localhost:5173`
 
-### Client
+Start the server:
+
+```bash
+npm start
+```
+
+Or run in development mode (`node --watch`):
+
+```bash
+npm run dev
+```
+
+### 3. Frontend Setup (React + Vite)
+
+In a separate terminal, navigate to `client/`, install dependencies, create `.env` from `.env.example`, and start the development server:
+
 ```bash
 cd client
 npm install
-cp .env.example .env    # Windows PowerShell: Copy-Item .env.example .env
+cp .env.example .env
 npm run dev
 ```
-Environment variable:
-- `VITE_API_URL`: base URL of the API (see `client/.env.example`)
 
-Server runs on http://localhost:3000, client on http://localhost:5173.
+## Environment Variables
 
-## File organization
+`node_modules` and `.env` files are excluded via `.gitignore` and are never committed to the repository.
+
+### Server (`server/.env.example`)
+
+```env
+PORT=3000
+CLIENT_ORIGIN=http://localhost:5173
+MONGODB_URI=mongodb://127.0.0.1:27017/readinglist
 ```
+
+### Client (`client/.env.example`)
+
+```env
+VITE_API_URL=http://localhost:3000
+```
+
+## File Organization
+
+```text
 assignment9/
-├─ server/
-│  ├─ server.js       # Express app, CORS, routes, error handling
-│  ├─ booksStore.js   # in-memory async data layer (immutable updates)
-│  ├─ validate.js     # server-side validation
-│  └─ package.json
-├─ client/
-│  ├─ src/
-│  │  ├─ api/books.js # all fetch calls
-│  │  ├─ components/
-│  │  ├─ App.jsx
-│  │  └─ main.jsx
-│  ├─ .env.example
-│  └─ package.json
-├─ .gitignore
-└─ README.md
+├── compose.yaml
+├── server/
+│   ├── models/
+│   │   ├── Book.js
+│   │   ├── Author.js
+│   │   └── transform.js
+│   ├── server.js
+│   ├── seed.js
+│   ├── .env.example
+│   ├── package.json
+│   └── package-lock.json
+├── client/
+│   ├── src/
+│   │   ├── api/
+│   │   │   ├── request.js
+│   │   │   ├── books.js
+│   │   │   └── authors.js
+│   │   ├── components/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── index.html
+│   └── package.json
+├── .gitignore
+├── ASSIGNMENT_9.md
+└── README.md
 ```
 
+## Sorting & Pagination Notes (`GET /api/books`)
 
-## curl and preflight evidence
+* **Sorting by `rating` (`sort=rating`):** *(Document here where unrated books (`rating: null`) appear when sorting ascending vs. descending and explain why—e.g., how MongoDB BSON type comparison orders `null` values relative to numbers, or how your query handles them.)*
+* **Pagination & `X-Total-Count`:** The response body returns an array of books for the requested page, while the total number of matching documents (before paging) is returned in the `X-Total-Count` header. Both the page query and `countDocuments` run concurrently with `Promise.all`.
 
-Experiment and observation:
-**Experiment: what happens if express.json() is moved below the routes?**
-I moved `app.use(express.json())` below the routes and sent a valid JSON body with a POST to `/api/books`. The server returned `400 Bad Request` with `{"error":"Request body must be a JSON object"}`. Express only fills `req.body` when the body parser runs before the route handler. Since the routes ran first, `req.body` stayed `undefined` and my validation rejected it, so even a correct JSON body was treated as invalid. The parser must be registered before the routes.
+## 7. Testing Evidence (`curl --include` & `mongosh`)
 
+Paste the full output (status line, headers, and body) of the commands executed against your running server and MongoDB container below. At least twelve `curl --include` requests must cover all required scenarios.
 
+### A. `curl --include` Requests (At Least 12 Requests)
 
-## Experiment and observation
-**Experiment: what happens if express.json() is moved below the routes?**
-I moved `app.use(express.json())` below the routes and sent a valid JSON body with a POST to `/api/books`. The server returned `400 Bad Request` with `{"error":"Request body must be a JSON object"}`. Express only fills `req.body` when the body parser runs before the route handler. Since the routes ran first, `req.body` stayed `undefined` and my validation rejected it, so even a correct JSON body was treated as invalid. The parser must be registered before the routes.
-## Reasoning questions
-Why validate input in server/validate.js instead of trusting the React client?
-Client-side controls can be bypassed directly via curl, browser tools, or custom scripts, and invalid fields could corrupt in-memory state or cause runtime errors. Server-side validation in server/validate.js checks types, ranges, allowed enums, read/rating rules, and query parameters at the API boundary. Every invalid input is rejected consistently with status 400 and { "error": "..." } before reaching booksStore.js.
+#### 1. `200` — List combining at least two query parameters + `X-Total-Count` header
 
-What happens if express.json() is placed after route handlers instead of before them?
-When express.json() is placed after route handlers, req.body is still undefined when POST, PUT, or PATCH handlers run. Body validation then treats valid JSON requests as invalid (400) because the incoming body stream was never parsed into an object beforehand. Placing app.use(express.json()) before routes ensures JSON bodies are parsed and malformed JSON syntax errors are caught early.
+```bash
+curl --include "http://localhost:3000/api/books?genre=fiction&sort=title&order=asc&page=1&limit=5"
+```
 
-Why is return essential after sending an early error response like res.status(404).json(...)?
-In Express, calling res.status(404).json(...) writes the response but does not stop execution of the rest of the route or handler function. Without return, execution can continue into later lines that dereference a missing resource or attempt to send a second response, causing a 500 error or ERR_HTTP_HEADERS_SENT. Adding return ensures each branch exits immediately after sending its response.
+```text
+[PASTE OUTPUT HERE]
+```
 
-Why should PUT replace the full resource while PATCH applies partial updates, and why is rating restricted when read is false?
-PUT replaces the entire book representation and requires/validates all book fields together, whereas PATCH applies partial changes onto the existing book and validates the resulting complete book. Allowing a rating when read is false would produce contradictory domain data where an unread book has a reading rating. Enforcing rating === null when read is false keeps the book state consistent across both the server and the UI.
+#### 2. `200` — Single book showing the populated `author`
 
-What happens when CLIENT_ORIGIN is set to a different origin (e.g., http://localhost:9999) while the client runs on http://localhost:5173?
-When the React app on http://localhost:5173 requests the API, the server sends Access-Control-Allow-Origin: http://localhost:9999, which does not match the page origin. The browser blocks script access to the response and logs a CORS policy error in the console, while curl still receives responses because CORS is enforced by browsers rather than non-browser HTTP clients. Meanwhile, server logs only show incoming requests if request logging is added, not browser rejection details.
+```bash
+curl --include "http://localhost:3000/api/books/<BOOK_ID>"
+```
 
-Why does the client use AbortController when search, filter, or sort controls change rapidly?
-Rapidly typing in the search input or switching filter/sort dropdowns can trigger overlapping GET /api/books requests. Without AbortController, an earlier slower response could arrive after a newer response and overwrite the UI with outdated results. Aborting prior requests and ignoring AbortError avoids race conditions and ensures the list matches the latest controls.
+```text
+[PASTE OUTPUT HERE]
+```
 
-What happens to books and nextId when the server restarts, and why?
-Because booksStore.js keeps state in memory (let books and let nextId initialized from INITIAL_BOOKS), restarting the server resets the store back to the 6 initial seed books and resets nextId to 7. Any books added, modified, or deleted during the previous run are not persisted to disk or a database. Restarting the process therefore starts fresh from the seed dataset.
+#### 3. `201` — Create a book + `Location` header
 
-## Self-study notes
-URLSearchParams: Builds clean query strings from non-empty filter and sort values (q, genre, read, sort, order) without manual string concatenation errors.
+```bash
+curl --include -X POST "http://localhost:3000/api/books" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"New Test Book","author":"<AUTHOR_ID>","year":2024,"genre":"science","tags":["Test","Demo"]}'
+```
 
-localeCompare: Compares text fields like title and author using locale-aware rules (sensitivity: 'base') for consistent alphabetical sorting instead of raw character codes.
+```text
+[PASTE OUTPUT HERE]
+```
 
-import.meta.env and VITE_ prefix: Vite only exposes variables prefixed with VITE_ to client code via import.meta.env, making the API base URL explicit without using a dev-server proxy.
+#### 4. `400` — Invalid body showing `details`
 
-204 No Content in Express 5: res.status(204).send() sends an empty response body with status 204, so the client helper checks response.status === 204 and returns null instead of calling response.json().
+```bash
+curl --include -X POST "http://localhost:3000/api/books" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"","year":999}'
+```
 
-fetch cancellation and AbortError: Passing an AbortController signal cancels superseded requests cleanly and throws an AbortError that the client ignores when err.name === 'AbortError'.
+```text
+[PASTE OUTPUT HERE]
+```
 
+#### 5. `400` — `rating` sent for a book that is not `read`
 
-## Challenges
-PowerShell quoting and line-ending rules when running multi-line commands and sending JSON via curl.exe required careful escaping so requests and evidence_curl.txt outputs were recorded cleanly.
+```bash
+curl --include -X POST "http://localhost:3000/api/books" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Unread Rated Book","author":"<AUTHOR_ID>","year":2022,"read":false,"rating":4}'
+```
 
-Keeping form state synchronized—such as clearing/disabling rating when read is unchecked and resetting edit mode—while matching strict server-side validation rules required careful state handling in App.jsx and BookForm.jsx.
+```text
+[PASTE OUTPUT HERE]
+```
 
+#### 6. `400` — Malformed `id`
+
+```bash
+curl --include "http://localhost:3000/api/books/not-a-valid-objectid"
+```
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+#### 7. `404` — Well-formed `id` that does not exist
+
+```bash
+curl --include "http://localhost:3000/api/books/65f1a2b3c4d5e6f7a8b9c0d1"
+```
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+#### 8. `400` — Book with an `author` id that does not exist
+
+```bash
+curl --include -X POST "http://localhost:3000/api/books" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Ghost Author Book","author":"65f1a2b3c4d5e6f7a8b9c0d1","year":2023}'
+```
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+#### 9. `409` — Duplicate book
+
+```bash
+curl --include -X POST "http://localhost:3000/api/books" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"<EXISTING_TITLE>","author":"<AUTHOR_ID>","year":2020}'
+```
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+#### 10. `409` — Deleting an author who still has books
+
+```bash
+curl --include -X DELETE "http://localhost:3000/api/authors/<AUTHOR_WITH_BOOKS_ID>"
+```
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+#### 11. `204` — Delete a book
+
+```bash
+curl --include -X DELETE "http://localhost:3000/api/books/<BOOK_ID>"
+```
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+#### 12. `404` — Repeat the same delete request
+
+```bash
+curl --include -X DELETE "http://localhost:3000/api/books/<BOOK_ID>"
+```
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+#### 13. `200` — `GET /api/stats` before and after a change
+
+```bash
+curl --include "http://localhost:3000/api/stats"
+# (Perform a POST/PATCH/DELETE request in between)
+curl --include "http://localhost:3000/api/stats"
+```
+
+```text
+[PASTE BEFORE-CHANGE OUTPUT HERE]
+
+[PASTE AFTER-CHANGE OUTPUT HERE]
+```
+
+### B. `mongosh` Commands (Run Inside the Container)
+
+#### 1. `db.books.findOne()`
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+*Explanation:* Explain how the `author` field is stored as an `ObjectId` reference inside the book document and describe the structure of the embedded `tags` array.
+
+#### 2. `db.authors.findOne()`
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+*Explanation:* Briefly describe the fields and timestamps stored in the author document.
+
+#### 3. `db.books.getIndexes()`
+
+```text
+[PASTE OUTPUT HERE]
+```
+
+*Explanation:* Point out the compound unique index (and any additional indexes) created on the `books` collection.
+
+## 8. README: Reasoning Questions
+
+*(Note: Review each 2–4 sentence draft below, run the required experiments, and rewrite them in your own words based on your actual observations.)*
+
+### 1. Persistence (Experiment)
+
+Restarting the Node server does not affect stored books or authors because the data resides in MongoDB rather than server memory. Running `docker compose down` followed by `docker compose up -d` recreates the container while preserving all data because the named volume defined in `compose.yaml` persists on the host. However, running `docker compose down -v` also removes that named volume, so starting the container afterward with `docker compose up -d` results in a completely empty database.
+
+### 2. `unique` (Experiment)
+
+Attempting to insert the same book twice causes MongoDB to throw a `MongoServerError` (or `MongoBulkWriteError`) with error code `11000` (`E11000 duplicate key error`). In Mongoose, `unique` is not a validation rule—it is a schema option that instructs MongoDB to build a unique index in the database. My centralized error-translation helper checks for `err.code === 11000` and translates it into a `409 Conflict` JSON response.
+
+### 3. Update Validators (Experiment)
+
+When `findByIdAndUpdate` is called with default options (`runValidators: false`), updating a book's `year` to a future value succeeds without running schema validators. Passing `{ runValidators: true }` enables update validators and rejects the invalid year with a `ValidationError`. Using `find -> change -> save()` for `PATCH` and `PUT` ensures the entire document is validated as a whole—including cross-field rules like `rating` depending on `read`—and keeps document middleware consistent.
+
+### 4. Not Found vs. Invalid
+
+A malformed `id` does not match MongoDB's 24-character hex `ObjectId` format, so Mongoose fails to cast it and throws a `CastError`, which the API translates to `400 Bad Request`. A well-formed `id` that matches no document is a valid query that simply returns `null` from Mongoose, which the API handles as `404 Not Found`.
+
+### 5. Embedding vs. Referencing
+
+`tags` are embedded because each book has a small, bounded list (at most 5 strings) that belongs exclusively to that book and is always loaded with it. `author` is referenced because authors are independent entities shared across multiple books and require their own CRUD endpoints and referential checks. If tags later needed their own descriptions, colors, or global renaming across all books, referencing a separate `Tag` collection would make more sense.
+
+### 6. Integrity and `populate` (Experiment)
+
+When the deletion guard is temporarily removed and an author with existing books is deleted, requesting one of those books via `GET /api/books/:id` returns `null` for the populated `author` field because the referenced document no longer exists. When requesting a list of ten books, `populate('author')` collects the distinct author IDs from those ten books and executes a batched query (using `$in`) against the `authors` collection to attach the matching author documents.
+
+### 7. Secrets and Configuration
+
+The MongoDB connection string (`MONGODB_URI`) is loaded from environment variables at runtime, with a safe placeholder documented in `server/.env.example` and the actual value stored in `server/.env`. Because `.env` is listed in `.gitignore`, no secrets or connection strings are committed to Git. A classmate or hosted deployment can point to a different database simply by setting their own `MONGODB_URI` in `.env` or the host environment without editing any source code.
+
+## Self-Study Notes
+
+* **Case-insensitive `title` + `author` uniqueness:** *(Explain the approach you chose—e.g., a compound unique index with a case-insensitive collation or a normalized lowercase field—and how you tested it.)*
+* **Computing statistics (`GET /api/stats` — Aggregation Pipeline vs. JS):** *(Explain whether you used MongoDB's aggregation pipeline with `$group` or computed stats in JavaScript, and why.)*
+* **`mongoose.isValidObjectId` vs. `mongoose.isObjectIdOrHexString`:** *(Summarize the difference between the two helpers and why certain inputs can behave unexpectedly.)*
+* **Mongoose query logging and `populate` behavior:** *(Describe what `mongoose.set('debug', true)` revealed about the queries executed during `populate`.)*
+* **Effect of `lean()` on `toJSON` transforms:** *(Explain how `lean()` returns plain JavaScript objects, bypassing Mongoose document hydration and the `toJSON` transform—which would leak `_id` and `__v` to the client.)*
+* **Inspecting MongoDB logs with `docker compose logs`:** *(Note what connection, index creation, or query details you observed in the container logs.)*
+
+## Challenges Faced & Solutions
+
+* *(Briefly describe any technical challenges encountered while migrating from in-memory storage to MongoDB/Mongoose or updating the React client, along with how you resolved them.)*

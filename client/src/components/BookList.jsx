@@ -1,4 +1,4 @@
-﻿export default function BookList({
+export default function BookList({
   books,
   loading,
   error,

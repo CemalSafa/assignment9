@@ -1,4 +1,4 @@
-﻿export default function StatsPanel({ stats, loading }) {
+export default function StatsPanel({ stats, loading }) {
   if (!stats) {
     return (
       <section aria-label="Statistics">
