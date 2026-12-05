@@ -1,9 +1,11 @@
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import bcrypt from 'bcrypt';
 import { PORT, CLIENT_ORIGIN, MONGODB_URI } from './config.js';
 import Author from './models/Author.js';
 import Book, { GENRES } from './models/Book.js';
+import User from './models/User.js';
 
 const app = express();
 
@@ -35,7 +37,10 @@ function translateDbError(err, res) {
     return true;
   }
   if (err.code === 11000) {
-    res.status(409).json({ error: 'A document with the same unique value already exists' });
+    const message = err.keyPattern && 'email' in err.keyPattern
+      ? 'An account with this email already exists'
+      : 'A document with the same unique value already exists';
+    res.status(409).json({ error: message });
     return true;
   }
   return false;
@@ -51,6 +56,40 @@ const route = (handler) => async (req, res, next) => {
 };
 
 const isValidId = (id) => mongoose.isObjectIdOrHexString(id);
+
+// ---------- authentication ----------
+
+const BCRYPT_COST = 12;
+const PASSWORD_MIN_CHARS = 8;
+const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after the first 72 bytes
+
+function passwordProblem(password) {
+  if (password.length < PASSWORD_MIN_CHARS) {
+    return `password must be at least ${PASSWORD_MIN_CHARS} characters`;
+  }
+  // count bytes, not characters: "ş" or an emoji takes more than one byte in UTF-8
+  if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
+    return `password must be at most ${PASSWORD_MAX_BYTES} bytes`;
+  }
+  return null;
+}
+
+app.post('/api/auth/register', route(async (req, res) => {
+  const { email, password } = req.body ?? {};
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ error: 'email and password are required and must be strings' });
+  }
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json({ error: problem });
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+
+  // Only email and the hash are used: a "role" (or any other field) in the body is ignored,
+  // so every registration creates a normal user. A duplicate email is caught by the
+  // unique index (error 11000) and turned into a 409 by translateDbError.
+  const user = await User.create({ email, passwordHash });
+  res.status(201).json(user);
+}));
 
 // ---------- authors ----------
 
@@ -315,7 +354,7 @@ app.use((err, req, res, next) => {
 
 try {
   await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([Author.init(), Book.init()]);
+  await Promise.all([Author.init(), Book.init(), User.init()]);
 } catch (err) {
   console.error('Could not connect to MongoDB:', err.message);
   console.error('Is the database running? Try: docker compose up -d');
