@@ -5,6 +5,7 @@ import bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import { PORT, CLIENT_ORIGIN, MONGODB_URI } from './config.js';
 import { signToken } from './tokens.js';
+import { BCRYPT_COST, passwordProblem } from './passwords.js';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { requestLogger } from './middleware/logger.js';
 import { validateId } from './middleware/validateId.js';
@@ -65,21 +66,6 @@ const route = (handler) => async (req, res, next) => {
 const isValidId = (id) => mongoose.isObjectIdOrHexString(id);
 
 // ---------- authentication ----------
-
-const BCRYPT_COST = 12;
-const PASSWORD_MIN_CHARS = 8;
-const PASSWORD_MAX_BYTES = 72; // bcrypt ignores everything after the first 72 bytes
-
-function passwordProblem(password) {
-  if (password.length < PASSWORD_MIN_CHARS) {
-    return `password must be at least ${PASSWORD_MIN_CHARS} characters`;
-  }
-  // count bytes, not characters: "ş" or an emoji takes more than one byte in UTF-8
-  if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) {
-    return `password must be at most ${PASSWORD_MAX_BYTES} bytes`;
-  }
-  return null;
-}
 
 app.post('/api/auth/register', route(async (req, res) => {
   const { email, password } = req.body ?? {};
