@@ -6,12 +6,15 @@ import { randomBytes } from 'node:crypto';
 import { PORT, CLIENT_ORIGIN, MONGODB_URI } from './config.js';
 import { signToken } from './tokens.js';
 import { requireAuth } from './middleware/auth.js';
+import { requestLogger } from './middleware/logger.js';
+import { validateId } from './middleware/validateId.js';
 import Author from './models/Author.js';
 import Book, { GENRES } from './models/Book.js';
 import User from './models/User.js';
 
 const app = express();
 
+app.use(requestLogger);
 app.use(cors({ origin: CLIENT_ORIGIN, exposedHeaders: ['X-Total-Count'] }));
 app.use(express.json());
 
@@ -136,10 +139,7 @@ app.get('/api/authors', route(async (req, res) => {
   res.status(200).json(authors);
 }));
 
-app.get('/api/authors/:id', route(async (req, res) => {
-  if (!isValidId(req.params.id)) {
-    return res.status(400).json({ error: 'Invalid author id' });
-  }
+app.get('/api/authors/:id', validateId, route(async (req, res) => {
   const author = await Author.findById(req.params.id);
   if (!author) return res.status(404).json({ error: 'Author not found' });
   res.status(200).json(author);
@@ -151,10 +151,7 @@ app.post('/api/authors', route(async (req, res) => {
   res.status(201).location(`/api/authors/${author.id}`).json(author);
 }));
 
-app.patch('/api/authors/:id', route(async (req, res) => {
-  if (!isValidId(req.params.id)) {
-    return res.status(400).json({ error: 'Invalid author id' });
-  }
+app.patch('/api/authors/:id', validateId, route(async (req, res) => {
   const author = await Author.findById(req.params.id);
   if (!author) return res.status(404).json({ error: 'Author not found' });
 
@@ -166,10 +163,7 @@ app.patch('/api/authors/:id', route(async (req, res) => {
   res.status(200).json(author);
 }));
 
-app.delete('/api/authors/:id', route(async (req, res) => {
-  if (!isValidId(req.params.id)) {
-    return res.status(400).json({ error: 'Invalid author id' });
-  }
+app.delete('/api/authors/:id', validateId, route(async (req, res) => {
   const author = await Author.findById(req.params.id);
   if (!author) return res.status(404).json({ error: 'Author not found' });
 
@@ -279,10 +273,7 @@ app.get('/api/books', route(async (req, res) => {
   res.set('X-Total-Count', String(total));
   res.status(200).json(books);
 }));
-app.get('/api/books/:id', route(async (req, res) => {
-  if (!isValidId(req.params.id)) {
-    return res.status(400).json({ error: 'Invalid book id' });
-  }
+app.get('/api/books/:id', validateId, route(async (req, res) => {
   const book = await Book.findById(req.params.id).populate('author', 'name');
   if (!book) return res.status(404).json({ error: 'Book not found' });
   res.status(200).json(book);
@@ -301,10 +292,7 @@ app.post('/api/books', route(async (req, res) => {
   await book.populate('author', 'name');
   res.status(201).location(`/api/books/${book.id}`).json(book);
 }));
-app.put('/api/books/:id', route(async (req, res) => {
-  if (!isValidId(req.params.id)) {
-    return res.status(400).json({ error: 'Invalid book id' });
-  }
+app.put('/api/books/:id', validateId, route(async (req, res) => {
   const book = await Book.findById(req.params.id);
   if (!book) return res.status(404).json({ error: 'Book not found' });
 
@@ -325,10 +313,7 @@ app.put('/api/books/:id', route(async (req, res) => {
   res.status(200).json(book);
 }));
 
-app.patch('/api/books/:id', route(async (req, res) => {
-  if (!isValidId(req.params.id)) {
-    return res.status(400).json({ error: 'Invalid book id' });
-  }
+app.patch('/api/books/:id', validateId, route(async (req, res) => {
   const book = await Book.findById(req.params.id);
   if (!book) return res.status(404).json({ error: 'Book not found' });
 
@@ -347,10 +332,7 @@ app.patch('/api/books/:id', route(async (req, res) => {
   res.status(200).json(book);
 }));
 
-app.delete('/api/books/:id', route(async (req, res) => {
-  if (!isValidId(req.params.id)) {
-    return res.status(400).json({ error: 'Invalid book id' });
-  }
+app.delete('/api/books/:id', validateId, route(async (req, res) => {
   const book = await Book.findByIdAndDelete(req.params.id);
   if (!book) return res.status(404).json({ error: 'Book not found' });
   res.status(204).end();
