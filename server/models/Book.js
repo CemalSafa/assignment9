@@ -17,6 +17,12 @@ const bookSchema = new mongoose.Schema(
       ref: 'Author',
       required: [true, 'author is required'],
     },
+    // set by the server from the logged-in user, never from the request body
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'owner is required'],
+    },
     year: {
       type: Number,
       required: [true, 'year is required'],
@@ -74,9 +80,11 @@ const bookSchema = new mongoose.Schema(
   }
 );
 
-// Same title (case-insensitive) + same author is not allowed
+// Same title (case-insensitive) + same author is not allowed twice for the same owner,
+// but two different users may both have the same book. owner comes first in the index,
+// so it also speeds up every "books of this user" query.
 bookSchema.index(
-  { title: 1, author: 1 },
+  { owner: 1, title: 1, author: 1 },
   { unique: true, collation: { locale: 'en', strength: 2 } }
 );
 

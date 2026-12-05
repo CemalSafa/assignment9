@@ -43,9 +43,10 @@ function translateDbError(err, res) {
     return true;
   }
   if (err.code === 11000) {
-    const message = err.keyPattern && 'email' in err.keyPattern
-      ? 'An account with this email already exists'
-      : 'A document with the same unique value already exists';
+    const key = err.keyPattern ?? {};
+    let message = 'A document with the same unique value already exists';
+    if ('email' in key) message = 'An account with this email already exists';
+    else if ('owner' in key) message = 'You already have a book with this title and author';
     res.status(409).json({ error: message });
     return true;
   }
@@ -127,6 +128,8 @@ app.post('/api/auth/login', route(async (req, res) => {
 // automatically.
 
 app.use('/api/me', requireAuth);
+app.use('/api/books', requireAuth);
+app.use('/api/stats', requireAuth);
 
 app.get('/api/me', (req, res) => {
   res.status(200).json(req.user);
@@ -260,7 +263,9 @@ app.get('/api/books', route(async (req, res) => {
   const parsed = parseBooksQuery(req.query);
   if (parsed.error) return res.status(400).json({ error: parsed.error });
 
-  const { filter, sort, limit, page } = parsed;
+  const { sort, limit, page } = parsed;
+  // every book query includes the owner: a user only ever sees their own books
+  const filter = { ...parsed.filter, owner: req.user._id };
   const [books, total] = await Promise.all([
     Book.find(filter)
       .sort(sort)
@@ -274,7 +279,9 @@ app.get('/api/books', route(async (req, res) => {
   res.status(200).json(books);
 }));
 app.get('/api/books/:id', validateId, route(async (req, res) => {
-  const book = await Book.findById(req.params.id).populate('author', 'name');
+  // another user's book is "not found" too, so the client cannot tell the two cases apart
+  const book = await Book.findOne({ _id: req.params.id, owner: req.user._id })
+    .populate('author', 'name');
   if (!book) return res.status(404).json({ error: 'Book not found' });
   res.status(200).json(book);
 }));
@@ -288,12 +295,14 @@ app.post('/api/books', route(async (req, res) => {
   for (const field of BOOK_FIELDS) {
     if (field in body) data[field] = body[field];
   }
+  // the owner is always the logged-in user; an "owner" in the body is not in BOOK_FIELDS
+  data.owner = req.user._id;
   const book = await Book.create(data);
   await book.populate('author', 'name');
   res.status(201).location(`/api/books/${book.id}`).json(book);
 }));
 app.put('/api/books/:id', validateId, route(async (req, res) => {
-  const book = await Book.findById(req.params.id);
+  const book = await Book.findOne({ _id: req.params.id, owner: req.user._id });
   if (!book) return res.status(404).json({ error: 'Book not found' });
 
   const body = req.body ?? {};
@@ -314,7 +323,7 @@ app.put('/api/books/:id', validateId, route(async (req, res) => {
 }));
 
 app.patch('/api/books/:id', validateId, route(async (req, res) => {
-  const book = await Book.findById(req.params.id);
+  const book = await Book.findOne({ _id: req.params.id, owner: req.user._id });
   if (!book) return res.status(404).json({ error: 'Book not found' });
 
   const body = req.body ?? {};
@@ -333,18 +342,21 @@ app.patch('/api/books/:id', validateId, route(async (req, res) => {
 }));
 
 app.delete('/api/books/:id', validateId, route(async (req, res) => {
-  const book = await Book.findByIdAndDelete(req.params.id);
+  const book = await Book.findOneAndDelete({ _id: req.params.id, owner: req.user._id });
   if (!book) return res.status(404).json({ error: 'Book not found' });
   res.status(204).end();
 }));
 // ---------- statistics ----------
 
 app.get('/api/stats', route(async (req, res) => {
+  // computed only from the caller's own books
+  // (aggregate does not cast types, but req.user._id is already an ObjectId)
+  const own = { owner: req.user._id };
   const [total, read, ratingResult, genreResult] = await Promise.all([
-    Book.countDocuments(),
-    Book.countDocuments({ read: true }),
-    Book.aggregate([{ $group: { _id: null, avg: { $avg: '$rating' } } }]),
-    Book.aggregate([{ $group: { _id: '$genre', count: { $sum: 1 } } }]),
+    Book.countDocuments(own),
+    Book.countDocuments({ ...own, read: true }),
+    Book.aggregate([{ $match: own }, { $group: { _id: null, avg: { $avg: '$rating' } } }]),
+    Book.aggregate([{ $match: own }, { $group: { _id: '$genre', count: { $sum: 1 } } }]),
   ]);
 
   const avg = ratingResult[0]?.avg ?? null;
