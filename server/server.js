@@ -5,6 +5,7 @@ import bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import { PORT, CLIENT_ORIGIN, MONGODB_URI } from './config.js';
 import { signToken } from './tokens.js';
+import { requireAuth } from './middleware/auth.js';
 import Author from './models/Author.js';
 import Book, { GENRES } from './models/Book.js';
 import User from './models/User.js';
@@ -116,6 +117,17 @@ app.post('/api/auth/login', route(async (req, res) => {
 
   res.status(200).json({ token: signToken(user), user });
 }));
+
+// ---------- protected routes start here ----------
+// The public routes above are registered first. From here on, requireAuth is applied
+// to whole path prefixes, so any route added later under these paths is protected
+// automatically.
+
+app.use('/api/me', requireAuth);
+
+app.get('/api/me', (req, res) => {
+  res.status(200).json(req.user);
+});
 
 // ---------- authors ----------
 
