@@ -678,7 +678,7 @@ _Answer pending._
 
 ### bcrypt and the 72-byte limit
 
-_Pending._
+bcrypt only uses the first 72 bytes of a password, so for a longer password a different one with the same first 72 bytes would also log in. The limit is counted in bytes, not characters, because a character like "ş" takes two bytes in UTF-8. In this project `server/passwords.js` measures the password with `Buffer.byteLength(password, 'utf8')` and registration fails with an error (400) above 72 bytes instead of cutting the password silently.
 
 ### Removing the timing difference with a dummy hash
 
