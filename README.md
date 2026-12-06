@@ -652,7 +652,7 @@ _Answer pending._
 
 ### 2. Hashing: bcrypt instead of SHA-256
 
-_Answer pending._
+SHA-256 is designed to be fast (about 0.7 µs per hash on my machine), while bcrypt is deliberately slow, so an attacker who steals the database can try far fewer password guesses per second. In my measurements cost 10 took about 45 ms and cost 14 about 695 ms per hash, so raising the cost makes every guess roughly 16 times more expensive for the attacker. But my login route pays the same price on every login: logins get slower, and when many users log in at once the server is strained and requests have to wait in a queue.
 
 ### 3. Tampering with the token
 
