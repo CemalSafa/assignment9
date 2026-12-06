@@ -694,7 +694,7 @@ With `algorithms: ['HS256']` (`server/tokens.js`) only HS256 tokens are accepted
 
 ### The `WWW-Authenticate` header
 
-_Pending._
+In a 401 response, `WWW-Authenticate` tells the client which method to use to authenticate; here the value is `Bearer`, so the client should send a Bearer token. In this project `unauthorized()` in `server/middleware/auth.js` and the login route add `WWW-Authenticate: Bearer` to every 401 (tests 7, 8 and 10).
 
 ### Producing an expired token for tests
 
