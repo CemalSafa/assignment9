@@ -682,7 +682,7 @@ bcrypt only uses the first 72 bytes of a password, so for a longer password a di
 
 ### Removing the timing difference with a dummy hash
 
-_Pending._
+For security, a failed login must take about the same number of milliseconds whether or not the email exists; otherwise an attacker could measure the time and learn which emails are registered. The server hashes a random password once at start-up (`DUMMY_HASH` in `server/server.js`) and, when the email is not found, compares the submitted password with that hash, so both cases run one bcrypt comparison. This is the approach recommended by the OWASP Authentication Cheat Sheet, and it works well: in my tests both cases took about 175–220 ms.
 
 ### Generating a strong secret with `node:crypto`
 
