@@ -698,7 +698,7 @@ In a 401 response, `WWW-Authenticate` tells the client which method to use to au
 
 ### Producing an expired token for tests
 
-_Pending._
+An expired token is tested by signing a token with a very short lifetime and waiting until it runs out. For test 12 I signed a token with the real `JWT_SECRET` and `expiresIn: 1` (one second) using `jsonwebtoken` and sent it two seconds later: the server answered `401`, and because the signature is valid the only reason is the expiry. Setting `JWT_EXPIRES_IN=10s` in `server/.env` and waiting after logging in has the same effect.
 
 ### Refresh tokens
 
