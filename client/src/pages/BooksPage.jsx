@@ -351,6 +351,7 @@ export default function BooksPage() {
 
         <hr />
       <BookForm
+        key={bookToEdit ? bookToEdit.id : 'new'}
         authors={authors}
         bookToEdit={bookToEdit}
         submitting={submittingForm}

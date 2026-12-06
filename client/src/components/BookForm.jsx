@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 const GENRES = ['fiction', 'non-fiction', 'science', 'history', 'fantasy', 'other'];
 
@@ -26,12 +26,10 @@ function getInitialFormState(bookToEdit) {
   };
 }
 
+// BooksPage gives this form a key per edited book, so React creates a fresh form
+// (and fresh state) whenever another book is picked; no effect is needed to reset it.
 export default function BookForm({ authors = [], bookToEdit, submitting, onSubmitBook, onCancelEdit }) {
   const [form, setForm] = useState(() => getInitialFormState(bookToEdit));
-
-  useEffect(() => {
-    setForm(getInitialFormState(bookToEdit));
-  }, [bookToEdit]);
 
   function handleReadChange(checked) {
     setForm((prev) => ({
