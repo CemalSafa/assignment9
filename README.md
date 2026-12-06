@@ -686,7 +686,7 @@ For security, a failed login must take about the same number of milliseconds whe
 
 ### Generating a strong secret with `node:crypto`
 
-_Pending._
+If someone can guess `JWT_SECRET`, they can sign their own tokens, for example a fake token with the admin role. So the secret is generated with `randomBytes` from `node:crypto` (the command is in `server/.env.example`: 48 random bytes printed as 96 hex characters). If the secret is missing or shorter than 32 characters, `server/config.js` does not let the server start.
 
 ### `jwt.verify` options and error classes
 
