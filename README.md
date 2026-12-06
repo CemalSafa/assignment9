@@ -656,7 +656,7 @@ SHA-256 is designed to be fast (about 0.7 µs per hash on my machine), while bcr
 
 ### 3. Tampering with the token
 
-_Answer pending._
+The server rejected the token with 401 because the signature is computed with the secret key over the header and payload, so once the payload changes the old signature no longer matches, and without the secret an attacker cannot make a new one. `jwt.decode` does not check the signature at all and would simply return `role: "admin"` for the forged token. If the server made its authorization decisions from `jwt.decode`, the fake token would count as an admin and anyone could become an admin.
 
 ### 4. 401, 403 and 404
 
