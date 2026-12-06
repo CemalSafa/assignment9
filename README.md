@@ -660,7 +660,7 @@ The server rejected the token with 401 because the signature is computed with th
 
 ### 4. 401, 403 and 404
 
-_Answer pending._
+`GET /api/me` without a token (test 10) is 401 because the server does not know who is asking. Alice deleting an author (test 15) is 403 because the server knows who she is but she does not have permission; 401 would be wrong because she is already logged in. Bob asking for one of Alice's books (test 13) is 404 rather than 403, because a 403 would tell Bob that a book with that id exists.
 
 ### 5. Login messages
 
