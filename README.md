@@ -668,7 +668,7 @@ For a wrong password (test 7) and an unknown email (test 8) everything is the sa
 
 ### 6. Logout
 
-_Answer pending._
+After logging out in the client I sent the old token with `curl --include http://localhost:3000/api/me` and it still worked (200 with Alice's data). Logging out only deleted the session saved in the browser; the server checks just the token's signature, its expiry and whether the user still exists, and all of these were still fine. To really invalidate the token, the server would have to remember the logged-out tokens, for example in a blacklist, and reject them.
 
 ### 7. Where to keep the token
 
