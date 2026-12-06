@@ -1,5 +1,19 @@
 const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '');
 
+// AuthContext sets these. They live outside React so that every API module
+// sends the token without having to pass it around.
+let authToken = null;
+let unauthorizedHandler = null;
+
+export function setAuthToken(token) {
+  authToken = token || null;
+}
+
+// Called when a request that carried a token gets a 401 (expired or invalid token).
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
 function buildUrl(path, queryParams) {
   const url = new URL(`${BASE_URL}${path}`);
 
@@ -35,9 +49,13 @@ export async function request(
 ) {
   const headers = {};
   const hasBody = body !== undefined && body !== null;
+  const sentToken = authToken;
 
   if (hasBody) {
     headers['Content-Type'] = 'application/json';
+  }
+  if (sentToken) {
+    headers.Authorization = `Bearer ${sentToken}`;
   }
 
   const response = await fetch(buildUrl(path, query), {
@@ -63,6 +81,11 @@ export async function request(
         ? data.error
         : `Request failed with status ${response.status}`;
     const details = data && Array.isArray(data.details) ? data.details : [];
+    // A 401 without a token is a failed login, not an expired session. Also skip it
+    // when the user has logged out or in again while this request was running.
+    if (response.status === 401 && sentToken && sentToken === authToken && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
     throw new ApiError(message, response.status, details);
   }
 
