@@ -14,10 +14,12 @@ import BookFilters from '../components/BookFilters';
 import BookForm from '../components/BookForm';
 import Pagination from '../components/Pagination';
 import BookList from '../components/BookList';
+import { useAuth } from '../useAuth.js';
 
 
 const PAGE_SIZE = 10;
 export default function BooksPage() {
+  const { user, logout } = useAuth();
   const [books, setBooks] = useState([]);
   const [stats, setStats] = useState(null);
   const [authors, setAuthors] = useState([]);
@@ -266,6 +268,15 @@ export default function BooksPage() {
   return (
     <main>
       <h1>Reading List</h1>
+
+      <header aria-label="Current user">
+        <p>
+          Logged in as <strong>{user.email}</strong> (role: {user.role}){' '}
+          <button type="button" onClick={logout}>
+            Log out
+          </button>
+        </p>
+      </header>
 
       {actionError && (
         <div role="alert">
