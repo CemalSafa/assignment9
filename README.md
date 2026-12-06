@@ -702,7 +702,7 @@ An expired token is tested by signing a token with a very short lifetime and wai
 
 ### Refresh tokens
 
-_Pending._
+With refresh tokens the user gets two tokens at login: a short-lived access token for every request and a long-lived refresh token that is only used to get a new access token. The server keeps the refresh tokens in its database, so on logout (or when a token is stolen) it deletes the refresh token from that list and the attacker can no longer get a new access token. The point is to make a stolen token useless quickly and to be able to really block the attacker. This project does not implement refresh tokens; it issues one access token that lives for `JWT_EXPIRES_IN` (1 hour), which is why logging out does not stop an old token (question 6). Refresh tokens are described in RFC 6749, section 1.5.
 
 ## Challenges
 
