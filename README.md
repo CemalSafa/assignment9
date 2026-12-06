@@ -648,7 +648,7 @@ With the client running, the browser's Network tab shows an `OPTIONS` request (`
 
 ### 1. Order: `cors` after `requireAuth`
 
-_Answer pending._
+With `cors` moved below the `requireAuth` lines, the page showed "Failed to fetch" and the console said the request was "blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present". The first requests to fail were the `OPTIONS` preflights: `requireAuth` answered them with 401 (the server log showed only `OPTIONS /api/books 401` and similar lines). Because that 401 had no CORS headers, the browser blocked the request and never sent the real `GET`.
 
 ### 2. Hashing: bcrypt instead of SHA-256
 
