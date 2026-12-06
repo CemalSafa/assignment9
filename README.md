@@ -706,4 +706,4 @@ With refresh tokens the user gets two tokens at login: a short-lived access toke
 
 ## Challenges
 
-_Pending._
+It was hard for me to understand why the measures against attackers are built the way they are. The experiments in the reasoning questions and self-study notes above (bcrypt timings, the tampered and expired tokens, the dummy hash, the `cors` order) are where I worked through them.
