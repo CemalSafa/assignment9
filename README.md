@@ -664,7 +664,7 @@ The server rejected the token with 401 because the signature is computed with th
 
 ### 5. Login messages
 
-_Answer pending._
+For a wrong password (test 7) and an unknown email (test 8) everything is the same: the status 401, the `WWW-Authenticate: Bearer` header, the message "Invalid email or password", and the time, about 175–220 ms in five tries each. What still reveals that an email is registered is the register route: trying to register an existing email answers 409 "An account with this email already exists" (test 3).
 
 ### 6. Logout
 
