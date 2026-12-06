@@ -672,7 +672,7 @@ After logging out in the client I sent the old token with `curl --include http:/
 
 ### 7. Where to keep the token
 
-_Answer pending._
+The client keeps the token in `localStorage`, so if an attacker can run their own script on the page (XSS), the token can be stolen. With an httpOnly cookie, JavaScript could not read the token, so XSS could not steal it. But the browser would send the cookie automatically with every request to the API, which makes CSRF attacks possible.
 
 ## Self-study notes
 
