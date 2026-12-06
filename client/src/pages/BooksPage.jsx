@@ -8,7 +8,7 @@ import {
   replaceBookApi,
 } from '../api/books';
 import StatsPanel from '../components/StatsPanel';
-import { createAuthorApi, deleteAuthorApi, fetchAuthors } from '../api/authors';
+import { createAuthorApi, deleteAuthorApi, fetchAuthors, updateAuthorApi } from '../api/authors';
 import AuthorManager from '../components/AuthorManager';
 import BookFilters from '../components/BookFilters';
 import BookForm from '../components/BookForm';
@@ -251,6 +251,24 @@ export default function BooksPage() {
     }
   }
 
+  async function handleUpdateAuthor(authorId, payload) {
+    setBusyAuthorId(authorId);
+    setAuthorError(null);
+
+    try {
+      await updateAuthorApi(authorId, payload);
+      await loadAuthors();
+      // The book list shows author names, so load it again too.
+      setReloadTick((prev) => prev + 1);
+      return true;
+    } catch (err) {
+      setAuthorError(err);
+      return false;
+    } finally {
+      setBusyAuthorId(null);
+    }
+  }
+
   async function handleDeleteAuthor(authorId) {
     setBusyAuthorId(authorId);
     setAuthorError(null);
@@ -325,7 +343,9 @@ export default function BooksPage() {
           submitting={submittingAuthor}
           busyAuthorId={busyAuthorId}
           error={authorError}
+          canManage={user.role === 'admin'}
           onAddAuthor={handleAddAuthor}
+          onUpdateAuthor={handleUpdateAuthor}
           onDeleteAuthor={handleDeleteAuthor}
         />
 
