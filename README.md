@@ -690,7 +690,7 @@ If someone can guess `JWT_SECRET`, they can sign their own tokens, for example a
 
 ### `jwt.verify` options and error classes
 
-_Pending._
+With `algorithms: ['HS256']` (`server/tokens.js`) only HS256 tokens are accepted; without it, a token whose header says `"alg": "none"` could be accepted as a fake token with no signature. When verification fails, `jsonwebtoken` throws `TokenExpiredError` (the token has expired) or `JsonWebTokenError` (bad signature, malformed token, algorithm not allowed); `TokenExpiredError` is a subclass of `JsonWebTokenError`. For these errors `server/middleware/auth.js` returns 401; anything unexpected goes to `next(err)`.
 
 ### The `WWW-Authenticate` header
 
